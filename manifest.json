@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Quick Phrases Pro",
+  "version": "2.0",
+  "description": "Вставка, добавление, редактирование и удаление готовых фраз.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "permissions": ["activeTab", "scripting", "storage"]
+}

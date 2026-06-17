@@ -1,0 +1,142 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <style>
+            body {
+                width: 320px;
+                padding: 12px;
+                font-family:
+                    Segoe UI,
+                    Arial,
+                    sans-serif;
+                margin: 0;
+                background: #f9f9f9;
+            }
+            h3 {
+                margin: 0 0 10px 0;
+                font-size: 16px;
+                color: #333;
+            }
+            .phrase-row {
+                display: flex;
+                gap: 4px;
+                margin-bottom: 6px;
+            }
+            .btn-insert {
+                flex-grow: 1;
+                text-align: left;
+                padding: 6px 10px;
+                background: #4caf50;
+                color: white;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                font-size: 13px;
+            }
+            .btn-insert:hover {
+                background: #45a049;
+            }
+            .btn-action {
+                padding: 6px 8px;
+                background: #e7e7e7;
+                color: #333;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 13px;
+            }
+            .btn-action:hover {
+                background: #ddd;
+            }
+            .btn-delete:hover {
+                background: #f44336;
+                color: white;
+            }
+            .form-box {
+                margin-top: 12px;
+                padding-top: 12px;
+                border-top: 1px solid #ddd;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            input,
+            textarea {
+                width: 100%;
+                padding: 6px;
+                box-sizing: border-box;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+                font-size: 13px;
+            }
+            textarea {
+                resize: vertical;
+                height: 50px;
+                font-family: inherit;
+            }
+            .btn-save {
+                background: #008cba;
+                color: white;
+                padding: 6px;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                font-weight: bold;
+            }
+            .btn-save:hover {
+                background: #007b9a;
+            }
+            .backup-box {
+                display: flex;
+                gap: 6px;
+                margin-top: 8px;
+                border-top: 1px dashed #ccc;
+                padding-top: 10px;
+            }
+            .btn-backup {
+                flex: 1;
+                background: #e7e7e7;
+                font-size: 11px;
+                padding: 6px;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+                cursor: pointer;
+                text-align: center;
+            }
+            .btn-backup:hover {
+                background: #ddd;
+            }
+            .hidden {
+                display: none;
+            }
+        </style>
+    </head>
+    <body>
+        <h3>Ваши фразы:</h3>
+        <div id="phrasesList"></div>
+
+        <div class="form-box">
+            <h3 id="formTitle">Добавить фразу</h3>
+            <input
+                type="text"
+                id="phraseName"
+                placeholder="Название (например, Приветствие)"
+            />
+            <textarea id="phraseText" placeholder="Текст фразы..."></textarea>
+            <button id="saveBtn" class="btn-save">Сохранить</button>
+            <button id="cancelBtn" class="btn-action hidden">Отмена</button>
+        </div>
+
+        <div class="backup-box">
+            <button id="exportBtn" class="btn-backup">📤 Экспорт (JSON)</button>
+            <button id="importBtn" class="btn-backup">📥 Импорт (JSON)</button>
+            <input type="file" id="fileInput" accept=".json" class="hidden" />
+        </div>
+
+        <script src="popup.js"></script>
+    </body>
+</html>
