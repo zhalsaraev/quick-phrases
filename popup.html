@@ -40,6 +40,10 @@
             .btn-insert:hover {
                 background: #45a049;
             }
+            /* Поддержка переносов строк во всплывающей подсказке */
+            .btn-insert[title] {
+                white-space: pre-line;
+            }
             .btn-action {
                 padding: 6px 8px;
                 background: #e7e7e7;
@@ -75,7 +79,7 @@
             }
             textarea {
                 resize: vertical;
-                height: 50px;
+                height: 60px;
                 font-family: inherit;
             }
             .btn-save {
@@ -126,7 +130,10 @@
                 id="phraseName"
                 placeholder="Название (например, Приветствие)"
             />
-            <textarea id="phraseText" placeholder="Текст фразы..."></textarea>
+            <textarea
+                id="phraseText"
+                placeholder="Текст фразы (поддерживает Enter)..."
+            ></textarea>
             <button id="saveBtn" class="btn-save">Сохранить</button>
             <button id="cancelBtn" class="btn-action hidden">Отмена</button>
         </div>

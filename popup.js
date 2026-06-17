@@ -1,13 +1,20 @@
-// Дефолтные фразы, если хранилище еще пустое
+// Дефолтные фразы с переносами строк
 const defaultPhrases = [
-  { id: "1", name: "Приветствие", text: "Здравствуйте! Спасибо за обращение." },
-  { id: "2", name: "Документы", text: "Документы во вложении к этому письму." },
+  {
+    id: "1",
+    name: "Приветствие",
+    text: "Здравствуйте!\n\nСпасибо за ваше обращение.\nМы ответим вам в течение 10 минут.",
+  },
+  {
+    id: "2",
+    name: "Реквизиты",
+    text: "ООО «Компания»\nИНН: 1234567890\nКПП: 123456789\nР/с: 40702810000000000000",
+  },
 ];
 
 let currentPhrases = [];
 let editId = null;
 
-// Инициализация при открытии окна
 document.addEventListener("DOMContentLoaded", () => {
   chrome.storage.local.get(["phrases"], (result) => {
     if (result.phrases) {
@@ -21,8 +28,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("saveBtn").addEventListener("click", savePhrase);
   document.getElementById("cancelBtn").addEventListener("click", resetForm);
-
-  // Слушатели для экспорта и импорта
   document.getElementById("exportBtn").addEventListener("click", exportPhrases);
   document
     .getElementById("importBtn")
@@ -34,7 +39,6 @@ document.addEventListener("DOMContentLoaded", () => {
     .addEventListener("change", importPhrases);
 });
 
-// Отрисовка списка фраз в интерфейсе
 function renderPhrases() {
   const container = document.getElementById("phrasesList");
   container.innerHTML = "";
@@ -52,6 +56,7 @@ function renderPhrases() {
     const btnInsert = document.createElement("button");
     btnInsert.className = "btn-insert";
     btnInsert.textContent = phrase.name;
+    // title теперь корректно отобразит переносы благодаря CSS white-space: pre-line
     btnInsert.title = phrase.text;
     btnInsert.addEventListener("click", () => insertPhrase(phrase.text));
 
@@ -72,15 +77,14 @@ function renderPhrases() {
   });
 }
 
-// Добавление или сохранение отредактированной фразы
 function savePhrase() {
   const nameInput = document.getElementById("phraseName");
   const textInput = document.getElementById("phraseText");
 
   const name = nameInput.value.trim();
-  const text = textInput.value.trim();
+  const text = textInput.value; // Сохраняем как есть, включая переносы строк
 
-  if (!name || !text) {
+  if (!name || !text.trim()) {
     alert("Заполните оба поля!");
     return;
   }
@@ -104,31 +108,27 @@ function savePhrase() {
   });
 }
 
-// Переход в режим редактирования
 function startEdit(id) {
   const phrase = currentPhrases.find((p) => p.id === id);
   if (!phrase) return;
 
   editId = id;
   document.getElementById("phraseName").value = phrase.name;
-  document.getElementById("phraseText").value = phrase.text;
+  document.getElementById("phraseText").value = phrase.text; // Textarea сама отобразит переносы
 
   document.getElementById("formTitle").textContent = "Редактировать фразу";
   document.getElementById("saveBtn").textContent = "Обновить";
   document.getElementById("cancelBtn").classList.remove("hidden");
 }
 
-// Удаление фразы
 function deletePhrase(id) {
   if (confirm("Удалить эту фразу?")) {
     currentPhrases = currentPhrases.filter((p) => p.id !== id);
     if (editId === id) resetForm();
-
     chrome.storage.local.set({ phrases: currentPhrases }, renderPhrases);
   }
 }
 
-// Сброс формы в исходное состояние
 function resetForm() {
   editId = null;
   document.getElementById("phraseName").value = "";
@@ -138,13 +138,11 @@ function resetForm() {
   document.getElementById("cancelBtn").classList.add("hidden");
 }
 
-// Функция ЭКСПОРТА фраз в JSON-файл
 function exportPhrases() {
   if (currentPhrases.length === 0) {
     alert("Нечего экспортировать, список фраз пуст!");
     return;
   }
-
   const dataStr = JSON.stringify(currentPhrases, null, 2);
   const blob = new Blob([dataStr], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -158,7 +156,6 @@ function exportPhrases() {
   URL.revokeObjectURL(url);
 }
 
-// Функция ИМПОРТА фраз из файла
 function importPhrases(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -167,55 +164,42 @@ function importPhrases(event) {
   reader.onload = function (e) {
     try {
       const importedData = JSON.parse(e.target.result);
+      if (!Array.isArray(importedData)) throw new Error("Неверный формат");
 
-      // Простая проверка структуры файла
-      if (!Array.isArray(importedData)) {
-        throw new Error("Файл должен содержать массив данных");
-      }
-
-      // Валидация элементов и генерация новых ID во избежание конфликтов
       const validPhrases = importedData
         .filter((p) => p && typeof p === "object" && p.name && p.text)
         .map((p) => ({
           id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
           name: String(p.name).trim(),
-          text: String(p.text).trim(),
+          text: String(p.text), // Сохраняем оригинальные переносы строк при импорте
         }));
 
       if (validPhrases.length === 0) {
-        alert("В файле не найдено корректных фраз.");
+        alert("Корректных фраз не найдено.");
         return;
       }
 
       if (
-        confirm(
-          `Найдено ${validPhrases.length} фраз. Добавить их к текущему списку?\n(Если нажать "Отмена", они полностью заменят текущие)`,
-        )
+        confirm(`Импортировать ${validPhrases.length} фраз в текущий список?`)
       ) {
-        // Добавляем к текущим
         currentPhrases = [...currentPhrases, ...validPhrases];
       } else {
-        // Перезаписываем список
         currentPhrases = validPhrases;
       }
 
       chrome.storage.local.set({ phrases: currentPhrases }, () => {
         renderPhrases();
-        alert("Фразы успешно импортированы!");
+        alert("Успешно импортировано!");
       });
     } catch (err) {
-      alert(
-        "Ошибка при чтении файла. Убедитесь, что это правильный JSON-файл расширения.",
-      );
-      console.error(err);
+      alert("Ошибка чтения JSON файла.");
     }
-    // Сбрасываем инпут, чтобы можно было загрузить тот же файл повторно
     event.target.value = "";
   };
   reader.readAsText(file);
 }
 
-// Надежный скрипт вставки текста на страницу
+// УЛУЧШЕННЫЙ СКРИПТ ВСТАВКИ С ПОДДЕРЖКОЙ МУЛЬТИСТРОК
 async function insertPhrase(text) {
   let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab) return;
@@ -227,7 +211,7 @@ async function insertPhrase(text) {
   ) {
     await navigator.clipboard.writeText(text);
     alert(
-      "На системных страницах автоматическая вставка заблокирована Chrome.\nФраза скопирована в буфер обмена!",
+      "Автоматическая вставка заблокирована Chrome.\nФраза скопирована в буфер.",
     );
     return;
   }
@@ -245,6 +229,7 @@ async function insertPhrase(text) {
             activeElement.tagName === "TEXTAREA" ||
             activeElement.isContentEditable)
         ) {
+          // 1. Стандартные поля ввода (сохраняют \n нативно)
           if (activeElement.value !== undefined) {
             const start = activeElement.selectionStart;
             const end = activeElement.selectionEnd;
@@ -259,18 +244,39 @@ async function insertPhrase(text) {
             activeElement.dispatchEvent(new Event("input", { bubbles: true }));
             activeElement.dispatchEvent(new Event("change", { bubbles: true }));
           } else {
+            // 2. Сложные визуальные редакторы (разбираем мультистроки через DocumentFragment)
             const selection = window.getSelection();
             if (selection.rangeCount) {
               const range = selection.getRangeAt(0);
               range.deleteContents();
 
-              const textNode = document.createTextNode(phrase);
-              range.insertNode(textNode);
+              const fragment = document.createDocumentFragment();
+              const lines = phrase.split("\n");
 
-              range.setStartAfter(textNode);
-              range.setEndAfter(textNode);
-              selection.removeAllRanges();
-              selection.addRange(range);
+              lines.forEach((line, index) => {
+                if (line.length > 0) {
+                  fragment.appendChild(document.createTextNode(line));
+                }
+                // Добавляем тег переноса строки для всех элементов кроме последнего
+                if (index < lines.length - 1) {
+                  fragment.appendChild(document.createElement("br"));
+                }
+              });
+
+              const lastNode = fragment.lastChild;
+              range.insertNode(fragment);
+
+              if (lastNode) {
+                range.setStartAfter(lastNode);
+                range.setEndAfter(lastNode);
+                selection.removeAllRanges();
+                selection.addRange(range);
+              }
+
+              // Оповещаем редактор об изменениях DOM структуры
+              activeElement.dispatchEvent(
+                new Event("input", { bubbles: true }),
+              );
             }
           }
         } else {
