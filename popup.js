@@ -21,10 +21,9 @@ const defaultPhrases = [
 
 let currentPhrases = [];
 let editId = null;
-let categoryStates = {}; // Здесь хранятся состояния категорий: { "Работа": true, "Личное": false }
+let categoryStates = {};
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Загружаем фразы и сохраненные состояния категорий
   chrome.storage.local.get(["phrases", "categoryStates"], (result) => {
     if (result.phrases) {
       currentPhrases = result.phrases;
@@ -88,12 +87,10 @@ function renderPhrases() {
     const details = document.createElement("details");
     details.className = "category-details";
 
-    // Восстанавливаем состояние: если категория была раскрыта, добавляем атрибут open
     if (categoryStates[categoryName] === true) {
       details.open = true;
     }
 
-    // Слушаем событие переключения спойлера (клики)
     details.addEventListener("toggle", () => {
       categoryStates[categoryName] = details.open;
       chrome.storage.local.set({ categoryStates });
@@ -161,7 +158,6 @@ function savePhrase() {
   } else {
     const newPhrase = { id: Date.now().toString(), name, category, text };
     currentPhrases.push(newPhrase);
-    // При создании новой фразы автоматически раскрываем эту категорию для наглядности
     categoryStates[category] = true;
   }
 
@@ -184,6 +180,9 @@ function startEdit(id, currentCategory) {
   document.getElementById("formTitle").textContent = "Редактировать фразу";
   document.getElementById("saveBtn").textContent = "Обновить";
   document.getElementById("cancelBtn").classList.remove("hidden");
+
+  // Автоматически раскрываем панель управления при старте редактирования фраз
+  document.getElementById("adminPanel").open = true;
 }
 
 function deletePhrase(id) {
@@ -224,9 +223,8 @@ function exportPhrases() {
   URL.revokeObjectURL(url);
 }
 
-// ИСПРАВЛЕННАЯ ФУНКЦИЯ ИМПОРТА
 function importPhrases(event) {
-  const file = event.target.files[0]; // Исправлено получение файла (добавлен индекс)
+  const file = event.target.files[0];
   if (!file) return;
 
   const reader = new FileReader();
@@ -254,20 +252,16 @@ function importPhrases(event) {
           `Импортировать ${validPhrases.length} фраз в текущий список?\n\nНажмите "ОК" для добавления к текущим.\nНажмите "Отмена" для полной перезаписи базы.`,
         )
       ) {
-        // Добавляем к текущим
         currentPhrases = [...currentPhrases, ...validPhrases];
       } else {
-        // Перезаписываем список
         currentPhrases = validPhrases;
-        categoryStates = {}; // Сбрасываем старые состояния при перезаписи
+        categoryStates = {};
       }
 
-      // АВТО-РАСКРЫТИЕ: Делаем все импортированные категории открытыми по умолчанию
       validPhrases.forEach((p) => {
         categoryStates[p.category] = true;
       });
 
-      // Сохраняем и фразы, и обновленные состояния категорий
       chrome.storage.local.set(
         { phrases: currentPhrases, categoryStates },
         () => {
@@ -277,10 +271,7 @@ function importPhrases(event) {
         },
       );
     } catch (err) {
-      alert(
-        "Ошибка чтения JSON файла. Убедитесь, что это правильный бэкап расширения.",
-      );
-      console.error(err);
+      alert("Ошибка чтения JSON файла.");
     }
     event.target.value = "";
   };

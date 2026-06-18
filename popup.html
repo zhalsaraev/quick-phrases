@@ -19,7 +19,6 @@
                 color: #333;
             }
 
-            /* Стили для сворачиваемых категорий */
             .category-details {
                 margin-bottom: 8px;
                 background: white;
@@ -45,7 +44,7 @@
             }
             .category-summary::-webkit-details-marker {
                 display: none;
-            } /* Прячем дефолтную стрелку Chrome */
+            }
             .category-summary::after {
                 content: "▶";
                 font-size: 9px;
@@ -101,17 +100,39 @@
                 background: #f44336;
                 color: white;
             }
+
+            /* Новые стили для панели управления фразами */
+            .admin-panel {
+                margin-top: 15px;
+                border-top: 1px solid #ccc;
+                padding-top: 5px;
+            }
+            .admin-summary {
+                font-size: 13px;
+                color: #008cba;
+                font-weight: bold;
+                cursor: pointer;
+                padding: 6px 0;
+                user-select: none;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+            .admin-summary::-webkit-details-marker {
+                display: none;
+            }
+            .admin-summary::before {
+                content: "⚙️";
+            }
+
             .form-box {
-                margin-top: 12px;
-                padding-top: 12px;
-                border-top: 1px solid #ddd;
                 display: flex;
                 flex-direction: column;
                 gap: 6px;
+                margin-top: 5px;
             }
             input,
-            textarea,
-            select {
+            textarea {
                 width: 100%;
                 padding: 6px;
                 box-sizing: border-box;
@@ -137,10 +158,11 @@
             .btn-save:hover {
                 background: #007b9a;
             }
+
             .backup-box {
                 display: flex;
                 gap: 6px;
-                margin-top: 8px;
+                margin-top: 10px;
                 border-top: 1px dashed #ccc;
                 padding-top: 10px;
             }
@@ -166,31 +188,46 @@
         <h3>Ваши фразы:</h3>
         <div id="phrasesList"></div>
 
-        <div class="form-box">
-            <h3 id="formTitle">Добавить фразу</h3>
-            <input
-                type="text"
-                id="phraseName"
-                placeholder="Название (например, Приветствие)"
-            />
-            <input
-                type="text"
-                id="phraseCategory"
-                placeholder="Категория (например, Работа, Личное)"
-                list="categoriesDataset"
-            />
-            <datalist id="categoriesDataset"></datalist>
+        <!-- Сворачиваемая панель управления, скрытая по умолчанию -->
+        <details id="adminPanel" class="admin-panel">
+            <summary class="admin-summary">Управление фразами</summary>
 
-            <textarea id="phraseText" placeholder="Текст фразы..."></textarea>
-            <button id="saveBtn" class="btn-save">Сохранить</button>
-            <button id="cancelBtn" class="btn-action hidden">Отмена</button>
-        </div>
+            <div class="form-box">
+                <h3 id="formTitle" style="font-size: 14px; margin: 5px 0 0 0">
+                    Добавить фразу
+                </h3>
+                <input
+                    type="text"
+                    id="phraseName"
+                    placeholder="Название (например, Приветствие)"
+                />
+                <input
+                    type="text"
+                    id="phraseCategory"
+                    placeholder="Категория (например, Работа, Личное)"
+                    list="categoriesDataset"
+                />
+                <datalist id="categoriesDataset"></datalist>
 
-        <div class="backup-box">
-            <button id="exportBtn" class="btn-backup">📤 Экспорт</button>
-            <button id="importBtn" class="btn-backup">📥 Импорт</button>
-            <input type="file" id="fileInput" accept=".json" class="hidden" />
-        </div>
+                <textarea
+                    id="phraseText"
+                    placeholder="Текст фразы..."
+                ></textarea>
+                <button id="saveBtn" class="btn-save">Сохранить</button>
+                <button id="cancelBtn" class="btn-action hidden">Отмена</button>
+            </div>
+
+            <div class="backup-box">
+                <button id="exportBtn" class="btn-backup">📤 Экспорт</button>
+                <button id="importBtn" class="btn-backup">📥 Импорт</button>
+                <input
+                    type="file"
+                    id="fileInput"
+                    accept=".json"
+                    class="hidden"
+                />
+            </div>
+        </details>
 
         <script src="popup.js"></script>
     </body>
