@@ -3,29 +3,6 @@
     <head>
         <meta charset="utf-8" />
         <style>
-            /* Стили для drag-and-drop */
-            .phrase-row {
-                display: flex;
-                gap: 4px;
-                margin-bottom: 6px;
-                cursor: grab; /* Курсор в виде руки */
-                transition:
-                    transform 0.1s ease,
-                    opacity 0.1s ease;
-            }
-            .phrase-row:active {
-                cursor: grabbing; /* Курсор при удержании */
-            }
-            .phrase-row.dragging {
-                opacity: 0.4;
-                background: #e0e0e0;
-                border-radius: 4px;
-                transform: scale(0.98);
-            }
-            .phrase-row.drag-over {
-                border-top: 2px solid #008cba; /* Индикатор, куда встанет фраза */
-            }
-
             body {
                 width: 340px;
                 padding: 12px;
@@ -40,6 +17,11 @@
                 margin: 0 0 10px 0;
                 font-size: 16px;
                 color: #333;
+            }
+
+            /* Стили для строки поиска */
+            #searchInput {
+                margin-bottom: 10px;
             }
 
             .category-details {
@@ -73,20 +55,66 @@
                 font-size: 9px;
                 color: #888;
                 transition: transform 0.2s;
+                order: 3;
             }
             .category-details[open] .category-summary::after {
                 transform: rotate(90deg);
             }
-            .category-content {
-                padding: 8px 8px 2px 8px;
-                background: white;
+
+            /* Кнопка удаления пустой категории */
+            .btn-delete-cat {
+                background: none;
+                border: none;
+                color: #f44336;
+                cursor: pointer;
+                font-size: 11px;
+                font-weight: bold;
+                padding: 2px 6px;
+                border-radius: 3px;
+                order: 2;
+                margin-left: auto;
+                margin-right: 8px;
+            }
+            .btn-delete-cat:hover {
+                background: #ffebee;
             }
 
+            .category-content {
+                min-height: 30px;
+                padding: 8px 8px 2px 8px;
+                background: white;
+                box-sizing: border-box;
+                transition: background-color 0.2s;
+            }
+            .category-content.drag-over-zone {
+                background-color: #f0f9ff;
+                border: 1px dashed #008cba;
+                border-radius: 4px;
+            }
+
+            /* Стили для drag-and-drop фраз */
             .phrase-row {
                 display: flex;
                 gap: 4px;
                 margin-bottom: 6px;
+                cursor: grab;
+                transition:
+                    transform 0.1s ease,
+                    opacity 0.1s ease;
             }
+            .phrase-row:active {
+                cursor: grabbing;
+            }
+            .phrase-row.dragging {
+                opacity: 0.4;
+                background: #e0e0e0;
+                border-radius: 4px;
+                transform: scale(0.98);
+            }
+            .phrase-row.drag-over {
+                border-top: 2px solid #008cba;
+            }
+
             .btn-insert {
                 flex-grow: 1;
                 text-align: left;
@@ -202,7 +230,6 @@
                 background: #ddd;
             }
 
-            /* Поле для прямой вставки JSON текста */
             .import-text-box {
                 display: flex;
                 flex-direction: column;
@@ -234,6 +261,11 @@
     </head>
     <body>
         <h3>Ваши фразы:</h3>
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="🔍 Поиск по названию или тексту..."
+        />
         <div id="phrasesList"></div>
 
         <details id="adminPanel" class="admin-panel">
@@ -273,7 +305,6 @@
                 </button>
             </div>
 
-            <!-- Текстовый импорт -->
             <div id="importTextBox" class="import-text-box hidden">
                 <textarea
                     id="importJsonInput"
@@ -290,14 +321,13 @@
                     <button
                         id="closeImportBtn"
                         class="btn-action"
-                        style="padding: 4px 8px; font-size: 12px"
+                        style="font-size: 12px"
                     >
-                        Отмена
+                        Закрыть
                     </button>
                 </div>
             </div>
         </details>
-
         <script src="popup.js"></script>
     </body>
 </html>

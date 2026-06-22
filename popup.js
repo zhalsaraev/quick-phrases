@@ -34,6 +34,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (result.categoryStates) {
       categoryStates = result.categoryStates;
+    } else {
+      defaultPhrases.forEach((p) => {
+        categoryStates[p.category] = true;
+      });
+      chrome.storage.local.set({ categoryStates });
     }
 
     renderPhrases();
@@ -53,6 +58,14 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("applyImportBtn")
     .addEventListener("click", processTextImport);
+
+  const searchInput = document.getElementById("searchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      const query = e.target.value.trim();
+      renderPhrases(query);
+    });
+  }
 });
 
 function toggleImportBox() {
@@ -65,9 +78,13 @@ function updateCategoriesDatalist() {
   const datalist = document.getElementById("categoriesDataset");
   if (!datalist) return;
   datalist.innerHTML = "";
-  const categories = [
-    ...new Set(currentPhrases.map((p) => p.category || "Общие")),
+
+  const allCats = [
+    ...currentPhrases.map((p) => p.category || "Общие"),
+    ...Object.keys(categoryStates),
   ];
+  const categories = [...new Set(allCats)].map((c) => c.trim());
+
   categories.forEach((cat) => {
     const option = document.createElement("option");
     option.value = cat;
@@ -75,53 +92,114 @@ function updateCategoriesDatalist() {
   });
 }
 
-function renderPhrases() {
+function renderPhrases(searchQuery = "") {
   const container = document.getElementById("phrasesList");
   if (!container) return;
   container.innerHTML = "";
 
-  if (currentPhrases.length === 0) {
-    container.innerHTML =
-      '<p style="color:#666; font-size:13px; margin:5px 0;">Список пуст</p>';
-    return;
-  }
-
+  const lowercaseQuery = searchQuery.toLowerCase();
   const grouped = {};
+
+  Object.keys(categoryStates).forEach((cat) => {
+    grouped[cat.trim()] = [];
+  });
+
   currentPhrases.forEach((phrase) => {
+    if (
+      searchQuery &&
+      !phrase.name.toLowerCase().includes(lowercaseQuery) &&
+      !phrase.text.toLowerCase().includes(lowercaseQuery)
+    ) {
+      return;
+    }
     const cat = (phrase.category || "Общие").trim();
     if (!grouped[cat]) grouped[cat] = [];
     grouped[cat].push(phrase);
   });
 
+  const matchedCategories = Object.keys(grouped);
+  if (matchedCategories.length === 0) {
+    container.innerHTML =
+      '<p style="color:#666; font-size:13px; margin:5px 0; text-align:center;">Ничего не найдено</p>';
+    return;
+  }
+
   for (const [categoryName, phrases] of Object.entries(grouped)) {
+    if (searchQuery && phrases.length === 0) continue;
+
     const details = document.createElement("details");
     details.className = "category-details";
 
-    if (categoryStates[categoryName] === true) {
+    if (searchQuery) {
+      details.open = true;
+    } else if (categoryStates[categoryName] === true) {
       details.open = true;
     }
 
     details.addEventListener("toggle", () => {
-      categoryStates[categoryName] = details.open;
-      chrome.storage.local.set({ categoryStates });
+      if (!document.getElementById("searchInput").value.trim()) {
+        categoryStates[categoryName] = details.open;
+        chrome.storage.local.set({ categoryStates });
+      }
     });
 
     const summary = document.createElement("summary");
     summary.className = "category-summary";
-    summary.textContent = categoryName;
+
+    const titleSpan = document.createElement("span");
+    titleSpan.textContent = categoryName;
+    summary.appendChild(titleSpan);
+
+    if (phrases.length === 0 && !searchQuery) {
+      const btnDeleteCat = document.createElement("button");
+      btnDeleteCat.className = "btn-delete-cat";
+      btnDeleteCat.textContent = "❌ Удалить категорию";
+      btnDeleteCat.title = "Удалить пустую категорию из памяти";
+      btnDeleteCat.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (confirm(`Удалить пустую категорию "${categoryName}"?`)) {
+          delete categoryStates[categoryName];
+          chrome.storage.local.set({ categoryStates }, () => {
+            renderPhrases();
+            updateCategoriesDatalist();
+          });
+        }
+      });
+      summary.appendChild(btnDeleteCat);
+    }
+
     details.appendChild(summary);
 
     const contentDiv = document.createElement("div");
     contentDiv.className = "category-content";
-    // Добавляем атрибут категории контейнеру, чтобы пустые категории тоже могли принимать фразы
     contentDiv.dataset.category = categoryName;
-    setupCategoryContentDrop(contentDiv);
+
+    if (!searchQuery) {
+      setupCategoryContentDrop(contentDiv);
+    }
+
+    if (phrases.length === 0 && !searchQuery) {
+      const emptyHint = document.createElement("div");
+      emptyHint.className = "empty-hint";
+      emptyHint.style =
+        "color: #bbb; font-size: 11px; text-align: center; padding: 4px; pointer-events: none; user-select: none;";
+      emptyHint.textContent = "(Перетащите фразу сюда)";
+      contentDiv.appendChild(emptyHint);
+    }
 
     phrases.forEach((phrase) => {
       const row = document.createElement("div");
       row.className = "phrase-row";
-      row.draggable = true;
       row.dataset.id = phrase.id;
+
+      if (!searchQuery) {
+        row.draggable = true;
+        setupDragAndDropEvents(row);
+      } else {
+        row.draggable = false;
+        row.style.cursor = "default";
+      }
 
       const btnInsert = document.createElement("button");
       btnInsert.className = "btn-insert";
@@ -143,7 +221,6 @@ function renderPhrases() {
       row.appendChild(btnEdit);
       row.appendChild(btnDel);
 
-      setupDragAndDropEvents(row);
       contentDiv.appendChild(row);
     });
 
@@ -173,17 +250,21 @@ function setupDragAndDropEvents(row) {
 
   row.addEventListener("drop", (e) => {
     e.preventDefault();
-    e.stopPropagation(); // Чтобы событие не перехватил контейнер категории
+    e.stopPropagation();
     row.classList.remove("drag-over");
 
     if (row === draggedElement) return;
 
     const parent = row.parentNode;
-    const allRows = Array.from(parent.children);
+    const hint = parent.querySelector(".empty-hint");
+    if (hint) hint.remove();
+
+    const allRows = Array.from(parent.children).filter((el) =>
+      el.classList.contains("phrase-row"),
+    );
     const draggedIndex = allRows.indexOf(draggedElement);
     const targetIndex = allRows.indexOf(row);
 
-    // Вставляем элемент в DOM перед или после целевой строки
     if (parent === draggedElement.parentNode && draggedIndex < targetIndex) {
       parent.insertBefore(draggedElement, row.nextSibling);
     } else {
@@ -199,26 +280,38 @@ function setupDragAndDropEvents(row) {
     document
       .querySelectorAll(".phrase-row")
       .forEach((r) => r.classList.remove("drag-over"));
+    document
+      .querySelectorAll(".category-content")
+      .forEach((c) => c.classList.remove("drag-over-zone"));
   });
 }
 
-// Позволяет сбрасывать фразы прямо в пустую область категории
 function setupCategoryContentDrop(contentDiv) {
   contentDiv.addEventListener("dragover", (e) => {
     e.preventDefault();
+    if (draggedElement && draggedElement.parentNode !== contentDiv) {
+      contentDiv.classList.add("drag-over-zone");
+    }
+  });
+
+  contentDiv.addEventListener("dragleave", () => {
+    contentDiv.classList.remove("drag-over-zone");
   });
 
   contentDiv.addEventListener("drop", (e) => {
     e.preventDefault();
-    // Если сбросили на сам блок категории, а не на конкретную фразу внутри
+    contentDiv.classList.remove("drag-over-zone");
+
     if (draggedElement && draggedElement.parentNode !== contentDiv) {
+      const hint = contentDiv.querySelector(".empty-hint");
+      if (hint) hint.remove();
+
       contentDiv.appendChild(draggedElement);
       saveNewOrder();
     }
   });
 }
 function saveNewOrder() {
-  // Находим все категории на экране
   const categories = document.querySelectorAll(".category-content");
   let updatedPhrases = [];
 
@@ -228,17 +321,14 @@ function saveNewOrder() {
 
     rows.forEach((row) => {
       const phraseId = row.dataset.id;
-      // Находим оригинальный объект фразы
       const origPhrase = currentPhrases.find((p) => p.id === phraseId);
       if (origPhrase) {
-        // Присваиваем новую категорию (если она изменилась при переносе)
         origPhrase.category = categoryName;
         updatedPhrases.push(origPhrase);
       }
     });
   });
 
-  // Если в исходном массиве были фразы, которых почему-то нет на экране, сохраняем их в конец
   currentPhrases.forEach((p) => {
     if (!updatedPhrases.find((up) => up.id === p.id)) {
       updatedPhrases.push(p);
@@ -247,8 +337,8 @@ function saveNewOrder() {
 
   currentPhrases = updatedPhrases;
   chrome.storage.local.set({ phrases: currentPhrases }, () => {
-    // Обновляем datalist на случай, если какая-то категория опустела или добавилась
     updateCategoriesDatalist();
+    renderPhrases(document.getElementById("searchInput")?.value || "");
   });
 }
 
@@ -277,6 +367,9 @@ function savePhrase() {
   }
 
   chrome.storage.local.set({ phrases: currentPhrases, categoryStates }, () => {
+    const searchInput = document.getElementById("searchInput");
+    if (searchInput) searchInput.value = "";
+
     renderPhrases();
     updateCategoriesDatalist();
     resetForm();
@@ -303,8 +396,13 @@ function deletePhrase(id) {
   if (confirm("Удалить эту фразу?")) {
     currentPhrases = currentPhrases.filter((p) => p.id !== id);
     if (editId === id) resetForm();
+
+    // МЫ УБРАЛИ автоматическое удаление категории из categoryStates.
+    // Теперь категория ВСЕГДА будет оставаться пустой на экране, как и при Drag-and-Drop.
+
     chrome.storage.local.set({ phrases: currentPhrases }, () => {
-      renderPhrases();
+      const searchQuery = document.getElementById("searchInput")?.value || "";
+      renderPhrases(searchQuery);
       updateCategoriesDatalist();
     });
   }
@@ -381,6 +479,8 @@ function processTextImport() {
     chrome.storage.local.set(
       { phrases: currentPhrases, categoryStates },
       () => {
+        const searchInput = document.getElementById("searchInput");
+        if (searchInput) searchInput.value = "";
         renderPhrases();
         updateCategoriesDatalist();
         toggleImportBox();
