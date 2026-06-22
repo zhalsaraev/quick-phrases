@@ -3,6 +3,29 @@
     <head>
         <meta charset="utf-8" />
         <style>
+            /* Стили для drag-and-drop */
+            .phrase-row {
+                display: flex;
+                gap: 4px;
+                margin-bottom: 6px;
+                cursor: grab; /* Курсор в виде руки */
+                transition:
+                    transform 0.1s ease,
+                    opacity 0.1s ease;
+            }
+            .phrase-row:active {
+                cursor: grabbing; /* Курсор при удержании */
+            }
+            .phrase-row.dragging {
+                opacity: 0.4;
+                background: #e0e0e0;
+                border-radius: 4px;
+                transform: scale(0.98);
+            }
+            .phrase-row.drag-over {
+                border-top: 2px solid #008cba; /* Индикатор, куда встанет фраза */
+            }
+
             body {
                 width: 340px;
                 padding: 12px;
@@ -101,7 +124,6 @@
                 color: white;
             }
 
-            /* Новые стили для панели управления фразами */
             .admin-panel {
                 margin-top: 15px;
                 border-top: 1px solid #ccc;
@@ -179,6 +201,32 @@
             .btn-backup:hover {
                 background: #ddd;
             }
+
+            /* Поле для прямой вставки JSON текста */
+            .import-text-box {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                margin-top: 8px;
+                padding: 8px;
+                background: #f0f0f0;
+                border-radius: 4px;
+                border: 1px solid #ddd;
+            }
+            .btn-import-apply {
+                background: #28a745;
+                color: white;
+                padding: 6px;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: bold;
+            }
+            .btn-import-apply:hover {
+                background: #218838;
+            }
+
             .hidden {
                 display: none;
             }
@@ -188,7 +236,6 @@
         <h3>Ваши фразы:</h3>
         <div id="phrasesList"></div>
 
-        <!-- Сворачиваемая панель управления, скрытая по умолчанию -->
         <details id="adminPanel" class="admin-panel">
             <summary class="admin-summary">Управление фразами</summary>
 
@@ -218,14 +265,36 @@
             </div>
 
             <div class="backup-box">
-                <button id="exportBtn" class="btn-backup">📤 Экспорт</button>
-                <button id="importBtn" class="btn-backup">📥 Импорт</button>
-                <input
-                    type="file"
-                    id="fileInput"
-                    accept=".json"
-                    class="hidden"
-                />
+                <button id="exportBtn" class="btn-backup">
+                    📤 Экспорт (Скачать файл)
+                </button>
+                <button id="importToggleBtn" class="btn-backup">
+                    📥 Импорт (Вставить текст)
+                </button>
+            </div>
+
+            <!-- Текстовый импорт -->
+            <div id="importTextBox" class="import-text-box hidden">
+                <textarea
+                    id="importJsonInput"
+                    placeholder="Откройте файл бэкапа, выделите весь текст, скопируйте и вставьте сюда..."
+                ></textarea>
+                <div style="display: flex; gap: 4px">
+                    <button
+                        id="applyImportBtn"
+                        class="btn-import-apply"
+                        style="flex: 1"
+                    >
+                        Применить импорт
+                    </button>
+                    <button
+                        id="closeImportBtn"
+                        class="btn-action"
+                        style="padding: 4px 8px; font-size: 12px"
+                    >
+                        Отмена
+                    </button>
+                </div>
             </div>
         </details>
 
