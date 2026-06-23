@@ -24,26 +24,33 @@ let editId = null;
 let categoryStates = {};
 
 document.addEventListener("DOMContentLoaded", () => {
-  chrome.storage.local.get(["phrases", "categoryStates"], (result) => {
-    if (result.phrases) {
-      currentPhrases = result.phrases;
-    } else {
-      currentPhrases = defaultPhrases;
-      chrome.storage.local.set({ phrases: currentPhrases });
-    }
+  chrome.storage.local.get(
+    ["phrases", "categoryStates", "categoryOrder"],
+    (result) => {
+      if (result.phrases) {
+        currentPhrases = result.phrases;
+      } else {
+        currentPhrases = defaultPhrases;
+        chrome.storage.local.set({ phrases: currentPhrases });
+      }
 
-    if (result.categoryStates) {
-      categoryStates = result.categoryStates;
-    } else {
-      defaultPhrases.forEach((p) => {
-        categoryStates[p.category] = true;
-      });
-      chrome.storage.local.set({ categoryStates });
-    }
+      if (result.categoryStates) {
+        categoryStates = result.categoryStates;
+      } else {
+        defaultPhrases.forEach((p) => {
+          categoryStates[p.category] = true;
+        });
+        chrome.storage.local.set({ categoryStates });
+      }
 
-    renderPhrases();
-    updateCategoriesDatalist();
-  });
+      if (result.categoryOrder) {
+        categoryOrder = result.categoryOrder;
+      }
+
+      renderPhrases();
+      updateCategoriesDatalist();
+    },
+  );
 
   document.getElementById("saveBtn").addEventListener("click", savePhrase);
   document.getElementById("cancelBtn").addEventListener("click", resetForm);
@@ -66,12 +73,52 @@ document.addEventListener("DOMContentLoaded", () => {
       renderPhrases(query);
     });
   }
+
+  // СЛЕЖКА ЗА КЛИКОМ НА "Управление фразами"
+  const adminSummary = document.querySelector(".admin-summary");
+  const adminPanel = document.getElementById("adminPanel");
+
+  if (adminSummary && adminPanel) {
+    adminSummary.addEventListener("click", (e) => {
+      e.preventDefault(); // Отключаем стандартное резкое открытие браузера
+
+      const isOpening = !adminPanel.open;
+      adminPanel.open = isOpening; // Переключаем состояние панели вручную
+
+      if (isOpening) {
+        // Прокручиваем окно до самого низа
+        adminPanel.scrollIntoView({ behavior: "smooth", block: "end" });
+
+        // Переносим фокус в поле "Название"
+        const nameInput = document.getElementById("phraseName");
+        if (nameInput) {
+          nameInput.focus();
+        }
+      }
+    });
+  }
 });
 
 function toggleImportBox() {
   const box = document.getElementById("importTextBox");
   box.classList.toggle("hidden");
-  document.getElementById("importJsonInput").value = "";
+
+  // Если окно импорта открылось (класс hidden убран), делаем промотку и фокус
+  if (!box.classList.contains("hidden")) {
+    // Очищаем поле от старого текста
+    document.getElementById("importJsonInput").value = "";
+
+    // ПРОКРУТКА: Плавно проматываем окно расширения до самого низа
+    box.scrollIntoView({ behavior: "smooth", block: "end" });
+
+    // АВТОФОКУС: Переносим курсор в текстовое поле для вставки JSON
+    const jsonInput = document.getElementById("importJsonInput");
+    if (jsonInput) {
+      jsonInput.focus();
+    }
+  } else {
+    document.getElementById("importJsonInput").value = "";
+  }
 }
 
 function updateCategoriesDatalist() {
@@ -389,7 +436,17 @@ function startEdit(id) {
   document.getElementById("saveBtn").textContent = "Обновить";
   document.getElementById("cancelBtn").classList.remove("hidden");
 
-  document.getElementById("adminPanel").open = true;
+  const adminPanel = document.getElementById("adminPanel");
+  adminPanel.open = true;
+
+  // ПРОКРУТКА: Плавно проматываем окно до панели управления фраз
+  adminPanel.scrollIntoView({ behavior: "smooth", block: "end" });
+
+  // АВТОФОКУС: Перемещаем курсор в поле "Название" и выделяем текст
+  const nameInput = document.getElementById("phraseName");
+  if (nameInput) {
+    nameInput.focus();
+  }
 }
 
 function deletePhrase(id) {
