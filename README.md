@@ -1,0 +1,1 @@
+Small chrome-based browser extension to paste phrases into webcontrols on webpages. It supports creating, editing, sorting and deleting phrases. You can export the phrases to JSON, and import afterwards.
